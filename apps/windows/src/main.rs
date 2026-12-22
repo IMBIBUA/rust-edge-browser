@@ -46,7 +46,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DispatchMessageW, GetClientRect, GetMessageW,
     GetWindowTextLengthW, GetWindowTextW, LoadCursorW, MessageBoxW, PostQuitMessage,
     RegisterClassExW, SendMessageW, SetTimer, SetWindowPos, SetWindowTextW, ShowWindow,
-    TranslateMessage, CS_HREDRAW, CS_VREDRAW, CW_USEDEFAULT, EM_SETSEL, ES_AUTOHSCROLL, HMENU,
+    TranslateMessage, CS_HREDRAW, CS_VREDRAW, CW_USEDEFAULT, ES_AUTOHSCROLL, HMENU,
     IDC_ARROW, MB_ICONERROR, MB_OK, MSG, SWP_NOZORDER, SW_SHOW, WINDOW_STYLE, WM_CLOSE,
     WM_CTLCOLOREDIT, WM_DESTROY, WM_ERASEBKGND, WM_KEYDOWN, WM_LBUTTONDOWN, WM_MBUTTONDOWN,
     WM_MOUSEMOVE, WM_PAINT, WM_SETFONT, WM_SIZE, WM_TIMER, WNDCLASSEXW, WS_CHILD,
@@ -71,6 +71,7 @@ const CLR_TEXT_MUTED: COLORREF = COLORREF(0x00666666); // #666666
 const CLR_CLOSE_HOVER_BG: COLORREF = COLORREF(0x00E3DFDB);
 
 const ID_EDIT_URL: usize = 1005;
+const EM_SETSEL: u32 = 0x00B1;
 const TIMER_HIBERNATE_CHECK: usize = 9001;
 const MAX_LIVE_WEBVIEWS: usize = 6;
 const IDLE_HIBERNATE_SECS: u64 = 10 * 60;
