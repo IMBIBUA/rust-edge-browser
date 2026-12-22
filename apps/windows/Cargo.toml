@@ -1,0 +1,24 @@
+[package]
+name = "rust-edge-win"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Ultra-lightweight native Windows browser shell powered by Rust Core + Edge WebView2"
+
+[[bin]]
+name = "rust-edge-win"
+path = "src/main.rs"
+
+[dependencies]
+browser-core = { path = "../../crates/browser-core" }
+webview2-com = "0.39.1"
+windows-core = "0.62"
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Gdi",
+    "Win32_System_Com",
+    "Win32_System_LibraryLoader",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+] }
