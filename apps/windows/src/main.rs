@@ -29,7 +29,10 @@ use webview2_com::{
 };
 use windows::core::{w, HSTRING, PCWSTR, PWSTR};
 use windows::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, RECT, WPARAM};
-use windows::Win32::Graphics::Gdi::{CreateFontW, CreateSolidBrush, HFONT};
+use windows::Win32::Graphics::Gdi::{
+    CreateFontW, CreateSolidBrush, FONT_CHARSET, FONT_CLIP_PRECISION, FONT_OUTPUT_PRECISION,
+    FONT_QUALITY, HFONT,
+};
 use windows::Win32::System::Com::{CoInitializeEx, CoUninitialize, COINIT_APARTMENTTHREADED};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::HiDpi::{
@@ -41,9 +44,9 @@ use windows::Win32::UI::WindowsAndMessaging::{
     GetWindowTextLengthW, GetWindowTextW, LoadCursorW, MessageBoxW, PostQuitMessage,
     RegisterClassExW, SendMessageW, SetTimer, SetWindowPos, SetWindowTextW, ShowWindow,
     TranslateMessage, BS_PUSHBUTTON, CS_HREDRAW, CS_VREDRAW, CW_USEDEFAULT, ES_AUTOHSCROLL, HMENU,
-    IDC_ARROW, MB_ICONERROR, MB_OK, MSG, SWP_NOZORDER, SW_SHOW, WM_CLOSE, WM_COMMAND,
-    WM_DESTROY, WM_KEYDOWN, WM_SETFONT, WM_SIZE, WM_TIMER, WNDCLASSEXW, WS_CHILD, WS_EX_CLIENTEDGE,
-    WS_OVERLAPPEDWINDOW, WS_TABSTOP, WS_VISIBLE,
+    IDC_ARROW, MB_ICONERROR, MB_OK, MSG, SWP_NOZORDER, SW_SHOW, WINDOW_STYLE, WM_CLOSE,
+    WM_COMMAND, WM_DESTROY, WM_KEYDOWN, WM_SETFONT, WM_SIZE, WM_TIMER, WNDCLASSEXW, WS_CHILD,
+    WS_EX_CLIENTEDGE, WS_OVERLAPPEDWINDOW, WS_TABSTOP, WS_VISIBLE,
 };
 
 const TAB_BAR_HEIGHT: i32 = 30;
@@ -171,7 +174,7 @@ impl AppState {
         let nav_h = NAV_BAR_HEIGHT - 10;
 
         let url_x = 152;
-        let right_controls = 152; // Go(52) + gap(6) + Adblock(84) + right margin(10)
+        let right_controls = 152;
         let url_w = (w - url_x - right_controls).max(120);
 
         unsafe {
@@ -220,7 +223,7 @@ impl AppState {
                     Default::default(),
                     w!("BUTTON"),
                     &title_h,
-                    WS_CHILD | WS_VISIBLE | windows::Win32::UI::WindowsAndMessaging::WINDOW_STYLE(BS_PUSHBUTTON as u32),
+                    WS_CHILD | WS_VISIBLE | WINDOW_STYLE(BS_PUSHBUTTON as u32),
                     x,
                     3,
                     btn_w,
@@ -334,6 +337,7 @@ fn ensure_webview_for_tab(state: &SharedState, tab_id: TabId, url: &str) {
 
     let state_clone = Rc::clone(state);
     let nav_url = url.to_string();
+    let env_for_handler = env.clone();
 
     let handler = CreateCoreWebView2ControllerCompletedHandler::create(Box::new(
         move |res, controller| {
@@ -356,7 +360,7 @@ fn ensure_webview_for_tab(state: &SharedState, tab_id: TabId, url: &str) {
             // 1. 网络请求拦截：接入 browser-core::AdBlocker
             {
                 let st_req = Rc::clone(&state_clone);
-                let env_resp = env.clone();
+                let env_resp = env_for_handler.clone();
                 let mut token = 0i64;
                 let req_handler = WebResourceRequestedEventHandler::create(Box::new(
                     move |_wv, args| {
@@ -751,10 +755,7 @@ fn create_button(
             Default::default(),
             w!("BUTTON"),
             &label,
-            WS_CHILD
-                | WS_VISIBLE
-                | WS_TABSTOP
-                | windows::Win32::UI::WindowsAndMessaging::WINDOW_STYLE(BS_PUSHBUTTON as u32),
+            WS_CHILD | WS_VISIBLE | WS_TABSTOP | WINDOW_STYLE(BS_PUSHBUTTON as u32),
             x,
             y,
             w,
@@ -811,13 +812,26 @@ fn main() -> windows::core::Result<()> {
             None,
         )?;
 
-        let ui_font = CreateFontW(-14, 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 0, 0, w!("Segoe UI"));
+        let ui_font = CreateFontW(
+            -14,
+            0,
+            0,
+            0,
+            400,
+            0,
+            0,
+            0,
+            FONT_CHARSET(1),
+            FONT_OUTPUT_PRECISION(0),
+            FONT_CLIP_PRECISION(0),
+            FONT_QUALITY(0),
+            0,
+            w!("Segoe UI"),
+        );
 
-        // 顶栏右侧按钮（新建标签 / 关闭当前标签）
         let new_tab_btn = create_button(hwnd, "+", 1110, 3, 36, TAB_BAR_HEIGHT - 6, ID_BTN_NEW_TAB, ui_font);
         let close_tab_btn = create_button(hwnd, "×", 1150, 3, 36, TAB_BAR_HEIGHT - 6, ID_BTN_CLOSE_TAB, ui_font);
 
-        // 导航栏左侧固定按钮
         let nav_y = TAB_BAR_HEIGHT + 5;
         let nav_h = NAV_BAR_HEIGHT - 10;
         create_button(hwnd, "←", 8, nav_y, 32, nav_h, ID_BTN_BACK, ui_font);
@@ -825,15 +839,11 @@ fn main() -> windows::core::Result<()> {
         create_button(hwnd, "↻", 80, nav_y, 32, nav_h, ID_BTN_RELOAD, ui_font);
         create_button(hwnd, "⌂", 116, nav_y, 32, nav_h, ID_BTN_HOME, ui_font);
 
-        // 地址栏
         let url_edit = CreateWindowExW(
             WS_EX_CLIENTEDGE,
             w!("EDIT"),
             w!("https://www.bing.com"),
-            WS_CHILD
-                | WS_VISIBLE
-                | WS_TABSTOP
-                | windows::Win32::UI::WindowsAndMessaging::WINDOW_STYLE(ES_AUTOHSCROLL as u32),
+            WS_CHILD | WS_VISIBLE | WS_TABSTOP | WINDOW_STYLE(ES_AUTOHSCROLL as u32),
             152,
             nav_y,
             820,
